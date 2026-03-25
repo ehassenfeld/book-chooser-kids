@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book Chooser for Kids</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #1a1a1a;
+  background: #fafafa;
+  padding: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.25rem; }
+.subtitle { color: #666; font-size: 0.875rem; margin-bottom: 1.5rem; }
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.slider-group label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  color: #333;
+}
+
+.slider-row { display: flex; align-items: center; gap: 0.5rem; }
+.slider-row input[type="range"] { flex: 1; accent-color: #333; }
+.slider-val {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: right;
+  color: #666;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.toolbar label { font-size: 0.8rem; color: #666; }
+.toolbar select {
+  font-size: 0.8rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.search-box {
+  font-size: 0.8rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 200px;
+}
+
+.libby-btn {
+  font-size: 0.8rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #333;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 600;
+  color: #333;
+}
+.libby-btn:hover { background: #333; color: #fff; }
+.libby-btn:disabled { opacity: 0.5; cursor: default; background: #eee; color: #999; border-color: #ccc; }
+
+.libby-status {
+  font-size: 0.75rem;
+  color: #888;
+  margin-bottom: 0.5rem;
+}
+
+.book-count { font-size: 0.8rem; color: #999; margin-left: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+thead { background: #f5f5f5; }
+
+th, td {
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+th {
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #555;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  position: relative;
+}
+
+th:hover { color: #000; }
+th .arrow { font-size: 0.6rem; margin-left: 0.2rem; }
+th .col-hint { display: block; font-size: 0.6rem; font-weight: 400; color: #888; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+th.num { text-align: right; }
+
+tr:hover td { background: #f9f9f9; }
+
+.score-bar {
+  display: inline-block;
+  height: 6px;
+  border-radius: 3px;
+  background: #333;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+
+.libby-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.libby-badge.available { background: #d4edda; color: #155724; }
+.libby-badge.holdable { background: #fff3cd; color: #856404; }
+.libby-badge.unavailable { background: #f0f0f0; color: #999; }
+.libby-badge.unchecked { background: #fff; color: #ccc; font-weight: 400; }
+
+.filter-btn {
+  display: inline-block;
+  margin-left: 0.25rem;
+  font-size: 0.6rem;
+  color: #bbb;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.filter-btn:hover { color: #333; }
+.filter-btn.active { color: #333; }
+
+.filter-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 100;
+  min-width: 120px;
+  font-size: 0.8rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.filter-option {
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+  white-space: nowrap;
+  color: #333;
+}
+.filter-option:hover { background: #f0f0f0; }
+.filter-option.selected { background: #e8e8e8; font-weight: 600; }
+
+.active-filters {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.filter-tag {
+  font-size: 0.75rem;
+  background: #e8e8e8;
+  padding: 0.15rem 0.5rem;
+  border-radius: 3px;
+  color: #333;
+}
+.filter-tag .remove {
+  cursor: pointer;
+  margin-left: 0.35rem;
+  color: #999;
+  font-weight: 600;
+}
+.filter-tag .remove:hover { color: #333; }
+
+@media (max-width: 700px) {
+  body { padding: 0.75rem; }
+  .controls { grid-template-columns: 1fr; }
+  table { font-size: 0.7rem; }
+  th, td { padding: 0.35rem 0.4rem; }
+  .hide-mobile { display: none; }
+  .search-box { width: 140px; }
+}
+</style>
+</head>
+<body>
+
+<h1>Book Chooser for Kids</h1>
+<p class="subtitle">~250 books for advanced young readers. Adjust the sliders to change what matters; the table re-ranks in real time. <a href="about.html">About &amp; definitions</a></p>
+
+<div class="controls">
+  <div class="slider-group">
+    <label>Readability <span class="hint">(higher = easier to read)</span></label>
+    <div class="slider-row">
+      <input type="range" id="w-readability" min="0" max="100" value="60">
+      <span class="slider-val" id="v-readability">60</span>
+    </div>
+  </div>
+  <div class="slider-group">
+    <label>Plot-Driven <span class="hint">(higher = more page-turner)</span></label>
+    <div class="slider-row">
+      <input type="range" id="w-plot" min="0" max="100" value="70">
+      <span class="slider-val" id="v-plot">70</span>
+    </div>
+  </div>
+  <div class="slider-group">
+    <label>Target Age <span class="hint">(slide toward reader's age)</span></label>
+    <div class="slider-row">
+      <input type="range" id="w-age" min="8" max="14" step="1" value="10">
+      <span class="slider-val" id="v-age">10</span>
+    </div>
+  </div>
+  <div class="slider-group">
+    <label>Recency <span class="hint">(higher = more recent)</span></label>
+    <div class="slider-row">
+      <input type="range" id="w-recency" min="0" max="100" value="40">
+      <span class="slider-val" id="v-recency">40</span>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <label>Show
+    <select id="topN">
+      <option value="25">25</option>
+      <option value="50" selected>50</option>
+      <option value="100">100</option>
+      <option value="all">All</option>
+    </select>
+  </label>
+  <input type="text" class="search-box" id="search" placeholder="Filter by title or author…">
+  <button class="libby-btn" id="libbyBtn" onclick="checkAllLibby()">Check Libby</button>
+  <span class="active-filters" id="activeFilters"></span>
+  <span class="book-count" id="bookCount"></span>
+</div>
+
+<p class="libby-status" id="libbyStatus">Press "Check Libby" to look up Berkeley Public Library ebook &amp; audiobook availability.</p>
+
+<table>
+  <thead>
+    <tr id="headerRow"></tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<script>
+const RAW_BOOKS = [{"title": "The Hunger Games", "author": "Suzanne Collins", "year_published": "2008", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "374", "series_name": "The Hunger Games"}, {"title": "Scythe", "author": "Neal Shusterman", "year_published": "2016", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "435", "series_name": "Arc of a Scythe"}, {"title": "Keeper of the Lost Cities", "author": "Shannon Messenger", "year_published": "2012", "genre": "Fantasy", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "496", "series_name": "Keeper of the Lost Cities"}, {"title": "Any Sign of Life", "author": "Rae Carson", "year_published": "2022", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "336", "series_name": ""}, {"title": "The Giver", "author": "Lois Lowry", "year_published": "1993", "genre": "Dystopian", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "208", "series_name": "The Giver Quartet"}, {"title": "Divergent", "author": "Veronica Roth", "year_published": "2011", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "487", "series_name": "Divergent"}, {"title": "The Maze Runner", "author": "James Dashner", "year_published": "2009", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "375", "series_name": "The Maze Runner"}, {"title": "Legend", "author": "Marie Lu", "year_published": "2011", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "305", "series_name": "Legend"}, {"title": "Red Queen", "author": "Victoria Aveyard", "year_published": "2015", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "383", "series_name": "Red Queen"}, {"title": "The 5th Wave", "author": "Rick Yancey", "year_published": "2013", "genre": "Dystopian", "plot_driven_score": "5", "readability": "3", "age_floor": "12", "pages": "457", "series_name": "The 5th Wave"}, {"title": "Matched", "author": "Ally Condie", "year_published": "2010", "genre": "Dystopian", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "366", "series_name": "Matched"}, {"title": "Delirium", "author": "Lauren Oliver", "year_published": "2011", "genre": "Dystopian", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "441", "series_name": "Delirium"}, {"title": "The Selection", "author": "Kiera Cass", "year_published": "2012", "genre": "Dystopian", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "327", "series_name": "The Selection"}, {"title": "Uglies", "author": "Scott Westerfeld", "year_published": "2005", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "425", "series_name": "Uglies"}, {"title": "Brave New World", "author": "Aldous Huxley", "year_published": "1932", "genre": "Dystopian", "plot_driven_score": "3", "readability": "4", "age_floor": "14", "pages": "311", "series_name": ""}, {"title": "1984", "author": "George Orwell", "year_published": "1949", "genre": "Dystopian", "plot_driven_score": "4", "readability": "4", "age_floor": "14", "pages": "328", "series_name": ""}, {"title": "Fahrenheit 451", "author": "Ray Bradbury", "year_published": "1953", "genre": "Dystopian", "plot_driven_score": "4", "readability": "4", "age_floor": "12", "pages": "158", "series_name": ""}, {"title": "Animal Farm", "author": "George Orwell", "year_published": "1945", "genre": "Dystopian", "plot_driven_score": "4", "readability": "3", "age_floor": "10", "pages": "112", "series_name": ""}, {"title": "The City of Ember", "author": "Jeanne DuPrau", "year_published": "2003", "genre": "Dystopian", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "270", "series_name": "Book of Ember"}, {"title": "Among the Hidden", "author": "Margaret Peterson Haddix", "year_published": "1998", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "153", "series_name": "Shadow Children"}, {"title": "The House of the Scorpion", "author": "Nancy Farmer", "year_published": "2002", "genre": "Dystopian", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "380", "series_name": ""}, {"title": "Unwind", "author": "Neal Shusterman", "year_published": "2007", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "335", "series_name": "Unwind Dystology"}, {"title": "Dry", "author": "Neal Shusterman", "year_published": "2018", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "390", "series_name": ""}, {"title": "Nowhere Boy", "author": "Katherine Marsh", "year_published": "2018", "genre": "Dystopian", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "272", "series_name": ""}, {"title": "The Testing", "author": "Joelle Charbonneau", "year_published": "2013", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "325", "series_name": "The Testing"}, {"title": "Shatter Me", "author": "Tahereh Mafi", "year_published": "2011", "genre": "Dystopian", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "338", "series_name": "Shatter Me"}, {"title": "The Grace Year", "author": "Kim Liggett", "year_published": "2019", "genre": "Dystopian", "plot_driven_score": "4", "readability": "3", "age_floor": "14", "pages": "404", "series_name": ""}, {"title": "Cinder", "author": "Marissa Meyer", "year_published": "2012", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "390", "series_name": "The Lunar Chronicles"}, {"title": "Proxy", "author": "Alex London", "year_published": "2013", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "379", "series_name": "Proxy"}, {"title": "Monument 14", "author": "Emmy Laybourne", "year_published": "2012", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "294", "series_name": "Monument 14"}, {"title": "Ender's Game", "author": "Orson Scott Card", "year_published": "1985", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "12", "pages": "324", "series_name": "Ender's Saga"}, {"title": "The Hitchhiker's Guide to the Galaxy", "author": "Douglas Adams", "year_published": "1979", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "193", "series_name": "Hitchhiker's Guide"}, {"title": "A Wrinkle in Time", "author": "Madeleine L'Engle", "year_published": "1962", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "3", "age_floor": "10", "pages": "256", "series_name": "Time Quintet"}, {"title": "The War of the Worlds", "author": "H.G. Wells", "year_published": "1898", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "4", "age_floor": "12", "pages": "192", "series_name": ""}, {"title": "The Martian", "author": "Andy Weir", "year_published": "2011", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "369", "series_name": ""}, {"title": "The Wild Robot", "author": "Peter Brown", "year_published": "2016", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "278", "series_name": "The Wild Robot"}, {"title": "The Last Cuentista", "author": "Donna Barba Higuera", "year_published": "2021", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "336", "series_name": ""}, {"title": "The Time Machine", "author": "H.G. Wells", "year_published": "1895", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "4", "age_floor": "12", "pages": "118", "series_name": ""}, {"title": "Skyward", "author": "Brandon Sanderson", "year_published": "2018", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "510", "series_name": "Skyward"}, {"title": "Illuminae", "author": "Amie Kaufman", "year_published": "2015", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "599", "series_name": "The Illuminae Files"}, {"title": "Nyxia", "author": "Scott Reintgen", "year_published": "2017", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "384", "series_name": "The Nyxia Triad"}, {"title": "The Other Side of the Sky", "author": "Amie Kaufman", "year_published": "2020", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "467", "series_name": ""}, {"title": "Insignia", "author": "S.J. Kincaid", "year_published": "2012", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "445", "series_name": "Insignia"}, {"title": "Across the Universe", "author": "Beth Revis", "year_published": "2011", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "398", "series_name": "Across the Universe"}, {"title": "Invitation to the Game", "author": "Monica Hughes", "year_published": "1990", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "183", "series_name": ""}, {"title": "The Eleventh Plague", "author": "Jeff Hirsch", "year_published": "2011", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "278", "series_name": ""}, {"title": "Scan", "author": "Walter Jury", "year_published": "2014", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "344", "series_name": "Scan"}, {"title": "Virus on Orbis 1", "author": "PJ Haarsma", "year_published": "2008", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "264", "series_name": "The Softwire"}, {"title": "Sleeping Giants", "author": "Sylvain Neuvel", "year_published": "2016", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "304", "series_name": "Themis Files"}, {"title": "Dark Matter", "author": "Blake Crouch", "year_published": "2016", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "342", "series_name": ""}, {"title": "Recursion", "author": "Blake Crouch", "year_published": "2019", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "320", "series_name": ""}, {"title": "The Long Walk", "author": "Stephen King", "year_published": "1979", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "384", "series_name": ""}, {"title": "I Am Number Four", "author": "Pittacus Lore", "year_published": "2010", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "440", "series_name": "Lorien Legacies"}, {"title": "Ready Player One", "author": "Ernest Cline", "year_published": "2011", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "14", "pages": "374", "series_name": ""}, {"title": "Steelheart", "author": "Brandon Sanderson", "year_published": "2013", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "386", "series_name": "The Reckoners"}, {"title": "Project Hail Mary", "author": "Andy Weir", "year_published": "2021", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "476", "series_name": ""}, {"title": "Remnant Population", "author": "Elizabeth Moon", "year_published": "1996", "genre": "Sci-Fi", "plot_driven_score": "3", "readability": "3", "age_floor": "14", "pages": "335", "series_name": ""}, {"title": "Leviathan", "author": "Scott Westerfeld", "year_published": "2009", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "440", "series_name": "Leviathan"}, {"title": "Atlantia", "author": "Ally Condie", "year_published": "2014", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "304", "series_name": ""}, {"title": "House of Stairs", "author": "William Sleator", "year_published": "1974", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "166", "series_name": ""}, {"title": "And Then There Were None", "author": "Agatha Christie", "year_published": "1939", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "3", "age_floor": "12", "pages": "272", "series_name": ""}, {"title": "The Westing Game", "author": "Ellen Raskin", "year_published": "1978", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "182", "series_name": ""}, {"title": "From the Mixed-Up Files of Mrs. Basil E. Frankweiler", "author": "E.L. Konigsburg", "year_published": "1967", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "162", "series_name": ""}, {"title": "One of Us Is Lying", "author": "Karen M. McManus", "year_published": "2017", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "2", "age_floor": "14", "pages": "360", "series_name": "One of Us Is Lying"}, {"title": "A Good Girl's Guide to Murder", "author": "Holly Jackson", "year_published": "2019", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "2", "age_floor": "14", "pages": "368", "series_name": "A Good Girl's Guide to Murder"}, {"title": "Truly Devious", "author": "Maureen Johnson", "year_published": "2018", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "416", "series_name": "Truly Devious"}, {"title": "The Name of This Book Is Secret", "author": "Pseudonymous Bosch", "year_published": "2007", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "360", "series_name": "Secret"}, {"title": "Chasing Lincoln's Killer", "author": "James L. Swanson", "year_published": "2009", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "194", "series_name": ""}, {"title": "Theodore Boone: Kid Lawyer", "author": "John Grisham", "year_published": "2010", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "263", "series_name": "Theodore Boone"}, {"title": "Enola Holmes: The Case of the Missing Marquess", "author": "Nancy Springer", "year_published": "2006", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "216", "series_name": "Enola Holmes"}, {"title": "The London Eye Mystery", "author": "Siobhan Dowd", "year_published": "2007", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "322", "series_name": ""}, {"title": "Three Times Lucky", "author": "Sheila Turnage", "year_published": "2012", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "312", "series_name": "Mo & Dale"}, {"title": "Greenglass House", "author": "Kate Milford", "year_published": "2014", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "383", "series_name": "Greenglass House"}, {"title": "The 39 Clues: The Maze of Bones", "author": "Rick Riordan", "year_published": "2008", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "1", "age_floor": "8", "pages": "190", "series_name": "The 39 Clues"}, {"title": "Flawed", "author": "Cecelia Ahern", "year_published": "2016", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "339", "series_name": "Flawed"}, {"title": "I Know What You Did Last Summer", "author": "Lois Duncan", "year_published": "1973", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "198", "series_name": ""}, {"title": "The Naturals", "author": "Jennifer Lynn Barnes", "year_published": "2013", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "307", "series_name": "The Naturals"}, {"title": "Sherlock Holmes: A Study in Scarlet", "author": "Arthur Conan Doyle", "year_published": "1887", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "100", "series_name": "Sherlock Holmes"}, {"title": "The Parker Inheritance", "author": "Varian Johnson", "year_published": "2018", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "352", "series_name": ""}, {"title": "Escape from Mr. Lemoncello's Library", "author": "Chris Grabenstein", "year_published": "2013", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "293", "series_name": "Mr. Lemoncello"}, {"title": "We Were Liars", "author": "E. Lockhart", "year_published": "2014", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "227", "series_name": ""}, {"title": "Framed!", "author": "James Ponti", "year_published": "2016", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "304", "series_name": "Florian Bates"}, {"title": "The Mysterious Benedict Society", "author": "Trenton Lee Stewart", "year_published": "2007", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "485", "series_name": "The Mysterious Benedict Society"}, {"title": "City of Ghosts", "author": "Victoria Schwab", "year_published": "2018", "genre": "Mystery/Thriller", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "293", "series_name": "Cassidy Blake"}, {"title": "Murder on the Orient Express", "author": "Agatha Christie", "year_published": "1934", "genre": "Mystery/Thriller", "plot_driven_score": "5", "readability": "3", "age_floor": "12", "pages": "274", "series_name": "Hercule Poirot"}, {"title": "Holes", "author": "Louis Sachar", "year_published": "1998", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "233", "series_name": ""}, {"title": "The Outsiders", "author": "S.E. Hinton", "year_published": "1967", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "192", "series_name": ""}, {"title": "To Kill a Mockingbird", "author": "Harper Lee", "year_published": "1960", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "4", "age_floor": "12", "pages": "281", "series_name": ""}, {"title": "Wonder", "author": "R.J. Palacio", "year_published": "2012", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "310", "series_name": ""}, {"title": "Ghost", "author": "Jason Reynolds", "year_published": "2016", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "181", "series_name": "Track"}, {"title": "New Kid", "author": "Jerry Craft", "year_published": "2019", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "1", "age_floor": "10", "pages": "256", "series_name": "New Kid"}, {"title": "The Hate U Give", "author": "Angie Thomas", "year_published": "2017", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "14", "pages": "444", "series_name": ""}, {"title": "Hoot", "author": "Carl Hiaasen", "year_published": "2002", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "292", "series_name": ""}, {"title": "Because of Winn-Dixie", "author": "Kate DiCamillo", "year_published": "2000", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "182", "series_name": ""}, {"title": "Bridge to Terabithia", "author": "Katherine Paterson", "year_published": "1977", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "163", "series_name": ""}, {"title": "Walk Two Moons", "author": "Sharon Creech", "year_published": "1994", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "280", "series_name": ""}, {"title": "The Perks of Being a Wallflower", "author": "Stephen Chbosky", "year_published": "1999", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "3", "age_floor": "14", "pages": "213", "series_name": ""}, {"title": "Speak", "author": "Laurie Halse Anderson", "year_published": "1999", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "3", "age_floor": "14", "pages": "198", "series_name": ""}, {"title": "Stargirl", "author": "Jerry Spinelli", "year_published": "2000", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "186", "series_name": ""}, {"title": "Maniac Magee", "author": "Jerry Spinelli", "year_published": "1990", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "184", "series_name": ""}, {"title": "Flipped", "author": "Wendelin Van Draanen", "year_published": "2001", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "212", "series_name": ""}, {"title": "Restart", "author": "Gordon Korman", "year_published": "2017", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "244", "series_name": ""}, {"title": "Frindle", "author": "Andrew Clements", "year_published": "1996", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "105", "series_name": ""}, {"title": "Ungifted", "author": "Gordon Korman", "year_published": "2012", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "1", "age_floor": "10", "pages": "280", "series_name": "Ungifted"}, {"title": "The One and Only Ivan", "author": "Katherine Applegate", "year_published": "2012", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "305", "series_name": ""}, {"title": "Counting by 7s", "author": "Holly Goldberg Sloan", "year_published": "2013", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "378", "series_name": ""}, {"title": "Fish in a Tree", "author": "Lynda Mullaly Hunt", "year_published": "2015", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "1", "age_floor": "10", "pages": "276", "series_name": ""}, {"title": "The Thing About Jellyfish", "author": "Ali Benjamin", "year_published": "2015", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "331", "series_name": ""}, {"title": "Blubber", "author": "Judy Blume", "year_published": "1974", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "160", "series_name": ""}, {"title": "A Long Walk to Water", "author": "Linda Sue Park", "year_published": "2010", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "121", "series_name": ""}, {"title": "The Stars Beneath Our Feet", "author": "David Barclay Moore", "year_published": "2017", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "304", "series_name": ""}, {"title": "Eleven", "author": "Tom Rogers", "year_published": "2013", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "228", "series_name": ""}, {"title": "Dear Martin", "author": "Nic Stone", "year_published": "2017", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "210", "series_name": ""}, {"title": "Long Way Down", "author": "Jason Reynolds", "year_published": "2017", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "320", "series_name": ""}, {"title": "The Crossover", "author": "Kwame Alexander", "year_published": "2014", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "237", "series_name": "The Crossover"}, {"title": "All American Boys", "author": "Jason Reynolds", "year_published": "2015", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "320", "series_name": ""}, {"title": "Piecing Me Together", "author": "Renee Watson", "year_published": "2017", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "12", "pages": "265", "series_name": ""}, {"title": "Look Both Ways", "author": "Jason Reynolds", "year_published": "2019", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "191", "series_name": ""}, {"title": "Merci Suarez Changes Gears", "author": "Meg Medina", "year_published": "2018", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "368", "series_name": "Merci Suarez"}, {"title": "The Sun Is Also a Star", "author": "Nicola Yoon", "year_published": "2016", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "3", "age_floor": "14", "pages": "348", "series_name": ""}, {"title": "Orbiting Jupiter", "author": "Gary D. Schmidt", "year_published": "2015", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "183", "series_name": ""}, {"title": "Brown Girl Dreaming", "author": "Jacqueline Woodson", "year_published": "2014", "genre": "Realistic Fiction", "plot_driven_score": "2", "readability": "2", "age_floor": "10", "pages": "336", "series_name": ""}, {"title": "We Dream of Space", "author": "Erin Entrada Kelly", "year_published": "2020", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "400", "series_name": ""}, {"title": "Everything Sad Is Untrue", "author": "Daniel Nayeri", "year_published": "2020", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "3", "age_floor": "10", "pages": "368", "series_name": ""}, {"title": "Number the Stars", "author": "Lois Lowry", "year_published": "1989", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "137", "series_name": ""}, {"title": "The Boy in the Striped Pajamas", "author": "John Boyne", "year_published": "2006", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "216", "series_name": ""}, {"title": "The Book Thief", "author": "Markus Zusak", "year_published": "2005", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "4", "age_floor": "12", "pages": "552", "series_name": ""}, {"title": "Code Name Verity", "author": "Elizabeth Wein", "year_published": "2012", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "4", "age_floor": "14", "pages": "343", "series_name": "Code Name Verity"}, {"title": "Salt to the Sea", "author": "Ruta Sepetys", "year_published": "2016", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "391", "series_name": ""}, {"title": "Between Shades of Gray", "author": "Ruta Sepetys", "year_published": "2011", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "344", "series_name": ""}, {"title": "The War That Saved My Life", "author": "Kimberly Brubaker Bradley", "year_published": "2015", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "316", "series_name": ""}, {"title": "Refugee", "author": "Alan Gratz", "year_published": "2017", "genre": "Historical Fiction", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "338", "series_name": ""}, {"title": "Projekt 1065", "author": "Alan Gratz", "year_published": "2016", "genre": "Historical Fiction", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "304", "series_name": ""}, {"title": "Allies", "author": "Alan Gratz", "year_published": "2019", "genre": "Historical Fiction", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "320", "series_name": ""}, {"title": "Ground Zero", "author": "Alan Gratz", "year_published": "2021", "genre": "Historical Fiction", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "288", "series_name": ""}, {"title": "Chains", "author": "Laurie Halse Anderson", "year_published": "2008", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "316", "series_name": "Seeds of America"}, {"title": "My Brother Sam Is Dead", "author": "James Lincoln Collier", "year_published": "1974", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "216", "series_name": ""}, {"title": "Esperanza Rising", "author": "Pam Munoz Ryan", "year_published": "2000", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "262", "series_name": ""}, {"title": "Inside Out and Back Again", "author": "Thanhha Lai", "year_published": "2011", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "262", "series_name": ""}, {"title": "Roll of Thunder Hear My Cry", "author": "Mildred D. Taylor", "year_published": "1976", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "3", "age_floor": "10", "pages": "276", "series_name": ""}, {"title": "Island of the Blue Dolphins", "author": "Scott O'Dell", "year_published": "1960", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "181", "series_name": ""}, {"title": "Crispin: The Cross of Lead", "author": "Avi", "year_published": "2002", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "262", "series_name": "Crispin"}, {"title": "The Watsons Go to Birmingham — 1963", "author": "Christopher Paul Curtis", "year_published": "1995", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "210", "series_name": ""}, {"title": "Bud Not Buddy", "author": "Christopher Paul Curtis", "year_published": "1999", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "243", "series_name": ""}, {"title": "Fever 1793", "author": "Laurie Halse Anderson", "year_published": "2000", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "251", "series_name": ""}, {"title": "I Am Malala: Young Readers Edition", "author": "Malala Yousafzai", "year_published": "2014", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "240", "series_name": ""}, {"title": "Letters from Rifka", "author": "Karen Hesse", "year_published": "1992", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "148", "series_name": ""}, {"title": "The Boy at the Top of the Mountain", "author": "John Boyne", "year_published": "2015", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "218", "series_name": ""}, {"title": "Out of the Dust", "author": "Karen Hesse", "year_published": "1997", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "3", "age_floor": "10", "pages": "227", "series_name": ""}, {"title": "Wolf Hollow", "author": "Lauren Wolk", "year_published": "2016", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "3", "age_floor": "10", "pages": "291", "series_name": ""}, {"title": "The Night Diary", "author": "Veera Hiranandani", "year_published": "2018", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "272", "series_name": ""}, {"title": "Echo", "author": "Pam Munoz Ryan", "year_published": "2015", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "585", "series_name": ""}, {"title": "The Devils' Arithmetic", "author": "Jane Yolen", "year_published": "1988", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "170", "series_name": ""}, {"title": "Stella by Starlight", "author": "Sharon Draper", "year_published": "2015", "genre": "Historical Fiction", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "336", "series_name": ""}, {"title": "Bamboo People", "author": "Mitali Perkins", "year_published": "2010", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "272", "series_name": ""}, {"title": "We Are Not Free", "author": "Traci Chee", "year_published": "2020", "genre": "Historical Fiction", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "369", "series_name": ""}, {"title": "Hatchet", "author": "Gary Paulsen", "year_published": "1987", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "195", "series_name": "Brian's Saga"}, {"title": "My Side of the Mountain", "author": "Jean Craighead George", "year_published": "1959", "genre": "Adventure", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "177", "series_name": "My Side of the Mountain"}, {"title": "The Call of the Wild", "author": "Jack London", "year_published": "1903", "genre": "Adventure", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "128", "series_name": ""}, {"title": "Lord of the Flies", "author": "William Golding", "year_published": "1954", "genre": "Adventure", "plot_driven_score": "3", "readability": "4", "age_floor": "12", "pages": "224", "series_name": ""}, {"title": "Peak", "author": "Roland Smith", "year_published": "2007", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "246", "series_name": "Peak"}, {"title": "The Wild Book", "author": "Margarita Engle", "year_published": "2012", "genre": "Adventure", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "133", "series_name": ""}, {"title": "Treasure Island", "author": "Robert Louis Stevenson", "year_published": "1883", "genre": "Adventure", "plot_driven_score": "4", "readability": "4", "age_floor": "12", "pages": "292", "series_name": ""}, {"title": "The Cay", "author": "Theodore Taylor", "year_published": "1969", "genre": "Adventure", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "144", "series_name": ""}, {"title": "Island of Thieves", "author": "Josh Lacey", "year_published": "2012", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "272", "series_name": ""}, {"title": "Shipwreck", "author": "Gordon Korman", "year_published": "2001", "genre": "Adventure", "plot_driven_score": "5", "readability": "1", "age_floor": "10", "pages": "136", "series_name": "Island"}, {"title": "Flush", "author": "Carl Hiaasen", "year_published": "2005", "genre": "Adventure", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "263", "series_name": ""}, {"title": "Chomp", "author": "Carl Hiaasen", "year_published": "2012", "genre": "Adventure", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "290", "series_name": ""}, {"title": "Wild Born", "author": "Brandon Mull", "year_published": "2013", "genre": "Adventure", "plot_driven_score": "4", "readability": "1", "age_floor": "10", "pages": "212", "series_name": "Spirit Animals"}, {"title": "Skullduggery Pleasant", "author": "Derek Landy", "year_published": "2007", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "400", "series_name": "Skulduggery Pleasant"}, {"title": "Grenade", "author": "Alan Gratz", "year_published": "2018", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "258", "series_name": ""}, {"title": "The Impossible Climb: Young Readers Edition", "author": "Mark Synnott", "year_published": "2020", "genre": "Adventure", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "320", "series_name": ""}, {"title": "The Explorer", "author": "Katherine Rundell", "year_published": "2017", "genre": "Adventure", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "240", "series_name": ""}, {"title": "Endurance: Shackleton's Incredible Voyage", "author": "Alfred Lansing", "year_published": "1959", "genre": "Adventure", "plot_driven_score": "4", "readability": "3", "age_floor": "14", "pages": "282", "series_name": ""}, {"title": "The Swiss Family Robinson", "author": "Johann David Wyss", "year_published": "1812", "genre": "Adventure", "plot_driven_score": "4", "readability": "3", "age_floor": "10", "pages": "480", "series_name": ""}, {"title": "Far North", "author": "Will Hobbs", "year_published": "1996", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "226", "series_name": ""}, {"title": "Jason's Gold", "author": "Will Hobbs", "year_published": "1999", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "221", "series_name": ""}, {"title": "Downriver", "author": "Will Hobbs", "year_published": "1991", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "204", "series_name": ""}, {"title": "Stormbreaker", "author": "Anthony Horowitz", "year_published": "2000", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "234", "series_name": "Alex Rider"}, {"title": "Percy Jackson and the Lightning Thief", "author": "Rick Riordan", "year_published": "2005", "genre": "Fantasy", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "377", "series_name": "Percy Jackson"}, {"title": "Harry Potter and the Sorcerer's Stone", "author": "J.K. Rowling", "year_published": "1997", "genre": "Fantasy", "plot_driven_score": "5", "readability": "1", "age_floor": "8", "pages": "309", "series_name": "Harry Potter"}, {"title": "The Hobbit", "author": "J.R.R. Tolkien", "year_published": "1937", "genre": "Fantasy", "plot_driven_score": "4", "readability": "3", "age_floor": "10", "pages": "310", "series_name": ""}, {"title": "The Chronicles of Narnia: The Lion the Witch and the Wardrobe", "author": "C.S. Lewis", "year_published": "1950", "genre": "Fantasy", "plot_driven_score": "4", "readability": "2", "age_floor": "8", "pages": "206", "series_name": "The Chronicles of Narnia"}, {"title": "Eragon", "author": "Christopher Paolini", "year_published": "2003", "genre": "Fantasy", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "503", "series_name": "Inheritance Cycle"}, {"title": "Children of Blood and Bone", "author": "Tomi Adeyemi", "year_published": "2018", "genre": "Fantasy", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "525", "series_name": "Legacy of Orisha"}, {"title": "The Girl Who Drank the Moon", "author": "Kelly Barnhill", "year_published": "2016", "genre": "Fantasy", "plot_driven_score": "3", "readability": "3", "age_floor": "10", "pages": "386", "series_name": ""}, {"title": "Fablehaven", "author": "Brandon Mull", "year_published": "2006", "genre": "Fantasy", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "351", "series_name": "Fablehaven"}, {"title": "Seraphina", "author": "Rachel Hartman", "year_published": "2012", "genre": "Fantasy", "plot_driven_score": "3", "readability": "3", "age_floor": "12", "pages": "467", "series_name": "Seraphina"}, {"title": "The Alchemist", "author": "Paulo Coelho", "year_published": "1988", "genre": "Fantasy", "plot_driven_score": "3", "readability": "3", "age_floor": "12", "pages": "197", "series_name": ""}, {"title": "Sabriel", "author": "Garth Nix", "year_published": "1995", "genre": "Fantasy", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "491", "series_name": "Old Kingdom"}, {"title": "Graceling", "author": "Kristin Cashore", "year_published": "2008", "genre": "Fantasy", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "471", "series_name": "Graceling Realm"}, {"title": "The School for Good and Evil", "author": "Soman Chainani", "year_published": "2013", "genre": "Fantasy", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "488", "series_name": "The School for Good and Evil"}, {"title": "Gregor the Overlander", "author": "Suzanne Collins", "year_published": "2003", "genre": "Fantasy", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "311", "series_name": "Underland Chronicles"}, {"title": "Nevermoor: The Trials of Morrigan Crow", "author": "Jessica Townsend", "year_published": "2017", "genre": "Fantasy", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "451", "series_name": "Nevermoor"}, {"title": "Wings of Fire: The Dragonet Prophecy", "author": "Tui T. Sutherland", "year_published": "2012", "genre": "Fantasy", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "336", "series_name": "Wings of Fire"}, {"title": "Artemis Fowl", "author": "Eoin Colfer", "year_published": "2001", "genre": "Fantasy", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "280", "series_name": "Artemis Fowl"}, {"title": "A Wizard of Earthsea", "author": "Ursula K. Le Guin", "year_published": "1968", "genre": "Fantasy", "plot_driven_score": "3", "readability": "3", "age_floor": "12", "pages": "183", "series_name": "Earthsea"}, {"title": "Tristan Strong Punches a Hole in the Sky", "author": "Kwame Mbalia", "year_published": "2019", "genre": "Fantasy", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "480", "series_name": "Tristan Strong"}, {"title": "Amari and the Night Brothers", "author": "B.B. Alston", "year_published": "2021", "genre": "Fantasy", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "403", "series_name": "Supernatural Investigations"}, {"title": "The City of Brass", "author": "S.A. Chakraborty", "year_published": "2017", "genre": "Fantasy", "plot_driven_score": "4", "readability": "3", "age_floor": "14", "pages": "533", "series_name": "The Daevabad Trilogy"}, {"title": "Legendborn", "author": "Tracy Deonn", "year_published": "2020", "genre": "Fantasy", "plot_driven_score": "4", "readability": "3", "age_floor": "14", "pages": "501", "series_name": "The Legendborn Cycle"}, {"title": "An Ember in the Ashes", "author": "Sabaa Tahir", "year_published": "2015", "genre": "Fantasy", "plot_driven_score": "5", "readability": "3", "age_floor": "14", "pages": "446", "series_name": "An Ember in the Ashes"}, {"title": "Coraline", "author": "Neil Gaiman", "year_published": "2002", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "163", "series_name": ""}, {"title": "Miss Peregrine's Home for Peculiar Children", "author": "Ransom Riggs", "year_published": "2011", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "352", "series_name": "Miss Peregrine's"}, {"title": "The House With a Clock in Its Walls", "author": "John Bellairs", "year_published": "1973", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "179", "series_name": "Lewis Barnavelt"}, {"title": "Goosebumps: Welcome to Dead House", "author": "R.L. Stine", "year_published": "1992", "genre": "Horror", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "123", "series_name": "Goosebumps"}, {"title": "Small Spaces", "author": "Katherine Arden", "year_published": "2018", "genre": "Horror", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "218", "series_name": "Small Spaces"}, {"title": "The Dollhouse Murders", "author": "Betty Ren Wright", "year_published": "1983", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "149", "series_name": ""}, {"title": "The Screaming Staircase", "author": "Jonathan Stroud", "year_published": "2013", "genre": "Horror", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "388", "series_name": "Lockwood & Co"}, {"title": "Doll Bones", "author": "Holly Black", "year_published": "2013", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "244", "series_name": ""}, {"title": "Spirit Hunters", "author": "Ellen Oh", "year_published": "2017", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "275", "series_name": ""}, {"title": "Wait Till Helen Comes", "author": "Mary Downing Hahn", "year_published": "1986", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "184", "series_name": ""}, {"title": "The Graveyard Book", "author": "Neil Gaiman", "year_published": "2008", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "312", "series_name": ""}, {"title": "Something Wicked This Way Comes", "author": "Ray Bradbury", "year_published": "1962", "genre": "Horror", "plot_driven_score": "3", "readability": "4", "age_floor": "12", "pages": "293", "series_name": ""}, {"title": "Scary Stories to Tell in the Dark", "author": "Alvin Schwartz", "year_published": "1981", "genre": "Horror", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "111", "series_name": "Scary Stories"}, {"title": "Nightbooks", "author": "J.A. White", "year_published": "2018", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "259", "series_name": ""}, {"title": "Withering-by-Sea", "author": "Judith Rossell", "year_published": "2014", "genre": "Horror", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "320", "series_name": "Stella Montgomery"}, {"title": "Diary of a Wimpy Kid", "author": "Jeff Kinney", "year_published": "2007", "genre": "Humor", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "217", "series_name": "Diary of a Wimpy Kid"}, {"title": "Big Nate: In a Class by Himself", "author": "Lincoln Peirce", "year_published": "2010", "genre": "Humor", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "214", "series_name": "Big Nate"}, {"title": "The Strange Case of Origami Yoda", "author": "Tom Angleberger", "year_published": "2010", "genre": "Humor", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "159", "series_name": "Origami Yoda"}, {"title": "Wayside School Is Falling Down", "author": "Louis Sachar", "year_published": "1989", "genre": "Humor", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "179", "series_name": "Wayside School"}, {"title": "Swindle", "author": "Gordon Korman", "year_published": "2008", "genre": "Humor", "plot_driven_score": "4", "readability": "1", "age_floor": "10", "pages": "252", "series_name": "Swindle"}, {"title": "Schooled", "author": "Gordon Korman", "year_published": "2007", "genre": "Humor", "plot_driven_score": "4", "readability": "1", "age_floor": "10", "pages": "208", "series_name": ""}, {"title": "I Funny: A Middle School Story", "author": "James Patterson", "year_published": "2012", "genre": "Humor", "plot_driven_score": "4", "readability": "1", "age_floor": "10", "pages": "303", "series_name": "I Funny"}, {"title": "Al Capone Does My Shirts", "author": "Gennifer Choldenko", "year_published": "2004", "genre": "Humor", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "225", "series_name": "Al Capone"}, {"title": "The Terrible Two", "author": "Mac Barnett", "year_published": "2015", "genre": "Humor", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "224", "series_name": "The Terrible Two"}, {"title": "Timmy Failure: Mistakes Were Made", "author": "Stephan Pastis", "year_published": "2013", "genre": "Humor", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "304", "series_name": "Timmy Failure"}, {"title": "Smile", "author": "Raina Telgemeier", "year_published": "2010", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "213", "series_name": ""}, {"title": "El Deafo", "author": "Cece Bell", "year_published": "2014", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "233", "series_name": ""}, {"title": "Amulet: The Stonekeeper", "author": "Kazu Kibuishi", "year_published": "2008", "genre": "Graphic Novel", "plot_driven_score": "4", "readability": "1", "age_floor": "8", "pages": "187", "series_name": "Amulet"}, {"title": "Roller Girl", "author": "Victoria Jamieson", "year_published": "2015", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "240", "series_name": ""}, {"title": "Nimona", "author": "Noelle Stevenson", "year_published": "2015", "genre": "Graphic Novel", "plot_driven_score": "4", "readability": "1", "age_floor": "12", "pages": "266", "series_name": ""}, {"title": "March: Book One", "author": "John Lewis", "year_published": "2013", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "2", "age_floor": "12", "pages": "121", "series_name": "March"}, {"title": "Pashmina", "author": "Nidhi Chanani", "year_published": "2017", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "1", "age_floor": "10", "pages": "166", "series_name": ""}, {"title": "The Witch Boy", "author": "Molly Knox Ostertag", "year_published": "2017", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "1", "age_floor": "10", "pages": "224", "series_name": "The Witch Boy"}, {"title": "Ghosts", "author": "Raina Telgemeier", "year_published": "2016", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "239", "series_name": ""}, {"title": "Awkward", "author": "Svetlana Chmakova", "year_published": "2015", "genre": "Graphic Novel", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "210", "series_name": "Berrybrook Middle School"}, {"title": "The False Prince", "author": "Jennifer A. Nielsen", "year_published": "2012", "genre": "Adventure", "plot_driven_score": "5", "readability": "2", "age_floor": "10", "pages": "342", "series_name": "The Ascendance Series"}, {"title": "Touching Spirit Bear", "author": "Ben Mikaelsen", "year_published": "2001", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "240", "series_name": ""}, {"title": "The Running Dream", "author": "Wendelin Van Draanen", "year_published": "2011", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "336", "series_name": ""}, {"title": "Tuck Everlasting", "author": "Natalie Babbitt", "year_published": "1975", "genre": "Fantasy", "plot_driven_score": "3", "readability": "2", "age_floor": "10", "pages": "139", "series_name": ""}, {"title": "The Phantom Tollbooth", "author": "Norton Juster", "year_published": "1961", "genre": "Fantasy", "plot_driven_score": "3", "readability": "3", "age_floor": "10", "pages": "256", "series_name": ""}, {"title": "Everlost", "author": "Neal Shusterman", "year_published": "2006", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "2", "age_floor": "12", "pages": "313", "series_name": "Skinjacker"}, {"title": "Full Tilt", "author": "Neal Shusterman", "year_published": "2003", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "208", "series_name": ""}, {"title": "Bruiser", "author": "Neal Shusterman", "year_published": "2010", "genre": "Realistic Fiction", "plot_driven_score": "4", "readability": "3", "age_floor": "12", "pages": "328", "series_name": ""}, {"title": "Game Changer", "author": "Neal Shusterman", "year_published": "2021", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "400", "series_name": ""}, {"title": "Challenger Deep", "author": "Neal Shusterman", "year_published": "2015", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "4", "age_floor": "14", "pages": "308", "series_name": ""}, {"title": "Wishtree", "author": "Katherine Applegate", "year_published": "2017", "genre": "Realistic Fiction", "plot_driven_score": "3", "readability": "1", "age_floor": "8", "pages": "215", "series_name": ""}, {"title": "Warcross", "author": "Marie Lu", "year_published": "2017", "genre": "Sci-Fi", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "353", "series_name": "Warcross"}, {"title": "The Girl Who Could Fly", "author": "Victoria Forester", "year_published": "2008", "genre": "Sci-Fi", "plot_driven_score": "4", "readability": "2", "age_floor": "10", "pages": "329", "series_name": ""}, {"title": "The Rule of One", "author": "Ashley Saunders", "year_published": "2018", "genre": "Dystopian", "plot_driven_score": "5", "readability": "2", "age_floor": "12", "pages": "295", "series_name": "The Rule of One"}];
+
+const COLUMNS = [
+  { key: 'rank',             label: '#',           numeric: true },
+  { key: 'title',            label: 'Title',       numeric: false },
+  { key: 'author',           label: 'Author',      numeric: false },
+  { key: 'year_published',   label: 'Year',        numeric: true },
+  { key: 'genre',            label: 'Genre',       numeric: false, filterable: true },
+  { key: 'plot_driven_score',label: 'Plot',        numeric: true,  hint: '(5 = page-turner)', filterable: true },
+  { key: 'readability',      label: 'Readability', numeric: true,  hint: '(1 = easiest)', filterable: true },
+  { key: 'pages',            label: 'Pages',       numeric: true },
+  { key: 'age_floor',        label: 'Age',         numeric: true,  hint: '(min rec.)', filterable: true },
+  { key: 'series_name',      label: 'Series',      numeric: false, filterable: true },
+  { key: 'libby_ebook',      label: 'Ebook',       numeric: false },
+  { key: 'libby_audio',      label: 'Audio',       numeric: false },
+  { key: 'score',            label: 'Score',       numeric: true },
+];
+
+let allBooks = [];
+let currentSort = { col: 'score', asc: true };
+let activeFilters = {};
+let openDropdown = null;
+let libbyCache = {}; // title -> { ebook: {status, detail}, audio: {status, detail} }
+let libbyChecked = false;
+
+const $ = id => document.getElementById(id);
+
+function filterValue(book, key) {
+  if (key === 'plot_driven_score') return isNaN(book.plot_driven_score) ? '' : String(book.plot_driven_score);
+  if (key === 'readability') return isNaN(book.readability) ? '' : String(book.readability);
+  if (key === 'age_floor') return isNaN(book.age_floor) ? '' : String(book.age_floor);
+  if (key === 'series_name') return book.series_name ? 'Series' : 'Standalone';
+  return book[key] || '';
+}
+
+function closeFilterDropdown() {
+  if (openDropdown) { openDropdown.remove(); openDropdown = null; }
+}
+
+function toggleFilterDropdown(colKey, thEl) {
+  if (openDropdown && openDropdown.dataset.col === colKey) { closeFilterDropdown(); return; }
+  closeFilterDropdown();
+  const vals = new Set();
+  allBooks.forEach(b => { const v = filterValue(b, colKey); if (v) vals.add(v); });
+  const sorted = [...vals].sort((a, b) => {
+    const na = parseFloat(a), nb = parseFloat(b);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return a.localeCompare(b);
+  });
+  const dd = document.createElement('div');
+  dd.className = 'filter-dropdown';
+  dd.dataset.col = colKey;
+  const allOpt = document.createElement('div');
+  allOpt.className = 'filter-option' + (!activeFilters[colKey] ? ' selected' : '');
+  allOpt.textContent = 'All';
+  allOpt.addEventListener('click', (e) => { e.stopPropagation(); delete activeFilters[colKey]; closeFilterDropdown(); renderTable(); });
+  dd.appendChild(allOpt);
+  for (const val of sorted) {
+    const opt = document.createElement('div');
+    opt.className = 'filter-option' + (activeFilters[colKey] === val ? ' selected' : '');
+    opt.textContent = val;
+    opt.addEventListener('click', (e) => { e.stopPropagation(); activeFilters[colKey] = val; closeFilterDropdown(); renderTable(); });
+    dd.appendChild(opt);
+  }
+  thEl.appendChild(dd);
+  openDropdown = dd;
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.filter-dropdown') && !e.target.closest('.filter-btn')) closeFilterDropdown();
+});
+
+// --- Libby / OverDrive integration ---
+const LIBBY_API = 'https://thunder.api.overdrive.com/v2/libraries/berkeleypubliclibrary/media';
+
+async function checkLibby(title, author) {
+  const cacheKey = title.toLowerCase();
+  if (libbyCache[cacheKey]) return libbyCache[cacheKey];
+
+  const result = { ebook: { status: 'unavailable', detail: 'Not in catalog' }, audio: { status: 'unavailable', detail: 'Not in catalog' } };
+
+  try {
+    const query = encodeURIComponent(title + ' ' + author.split(',')[0]);
+    const resp = await fetch(LIBBY_API + '?query=' + query + '&limit=10');
+    if (!resp.ok) throw new Error('API error');
+    const data = await resp.json();
+
+    if (data.items && data.items.length > 0) {
+      const titleLower = title.toLowerCase();
+
+      for (const item of data.items) {
+        const t = (item.title || '').toLowerCase();
+        const isMatch = t === titleLower || t.startsWith(titleLower) || titleLower.startsWith(t);
+        if (!isMatch) continue;
+
+        const fmt = (item.type && item.type.id) ? item.type.id : '';
+        const key = fmt === 'ebook' ? 'ebook' : (fmt === 'audiobook' ? 'audio' : null);
+        if (!key) continue;
+        // Only take first match per format
+        if (result[key].status !== 'unavailable' || result[key].detail !== 'Not in catalog') continue;
+
+        if (item.isAvailable) {
+          result[key] = { status: 'available', detail: item.availableCopies + ' of ' + item.ownedCopies + ' available' };
+        } else if (item.ownedCopies > 0) {
+          const wait = item.estimatedWaitDays ? '~' + item.estimatedWaitDays + 'd' : '';
+          const holds = item.holdsCount ? item.holdsCount + ' holds' : '';
+          result[key] = { status: 'holdable', detail: [holds, wait].filter(Boolean).join(', ') };
+        }
+      }
+    }
+  } catch (e) {
+    result.ebook = { status: 'unavailable', detail: '\u2014' };
+    result.audio = { status: 'unavailable', detail: '\u2014' };
+  }
+
+  libbyCache[cacheKey] = result;
+  return result;
+}
+
+// Get currently visible books in display order (respects filters, sort, limit)
+function getVisibleBooks() {
+  const query = $('search').value.toLowerCase();
+  let filtered = allBooks;
+  if (query) filtered = filtered.filter(b => b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query));
+  for (const [colKey, val] of Object.entries(activeFilters)) {
+    if (val) filtered = filtered.filter(b => filterValue(b, colKey) === val);
+  }
+  const col = currentSort.col;
+  const asc = currentSort.asc;
+  const sorted = [...filtered].sort((a, b) => {
+    let va, vb;
+    if (col === 'score' || col === 'rank') { va = a.score; vb = b.score; }
+    else if (col === 'year_published') { va = a.year_published || -9999; vb = b.year_published || -9999; }
+    else if (col === 'pages') { va = a.pages || 99999; vb = b.pages || 99999; }
+    else { va = 0; vb = 0; }
+    if (va < vb) return asc ? -1 : 1;
+    if (va > vb) return asc ? 1 : -1;
+    return 0;
+  });
+  return sorted;
+}
+
+async function checkAllLibby() {
+  const btn = $('libbyBtn');
+  btn.disabled = true;
+  btn.textContent = 'Checking\u2026';
+  libbyCache = {}; // Fresh check
+  const statusEl = $('libbyStatus');
+  statusEl.textContent = 'Checking Berkeley Public Library availability\u2026';
+  const batchSize = 3;
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+
+  // Check visible books first (in display order), then the rest
+  const visible = getVisibleBooks();
+  const visibleSet = new Set(visible.map(b => b.title));
+  const remaining = allBooks.filter(b => !visibleSet.has(b.title));
+  const ordered = [...visible, ...remaining];
+
+  let checked = 0;
+  const total = ordered.length;
+
+  for (let i = 0; i < total; i += batchSize) {
+    const batch = ordered.slice(i, i + batchSize);
+    await Promise.all(batch.map(b => checkLibby(b.title, b.author)));
+    checked = Math.min(i + batchSize, total);
+    statusEl.textContent = 'Checking Libby\u2026 ' + checked + '/' + total;
+    renderTable();
+    if (i + batchSize < total) await delay(300);
+  }
+
+  libbyChecked = true;
+  const ebookAvail = Object.values(libbyCache).filter(v => v.ebook.status === 'available').length;
+  const ebookHold = Object.values(libbyCache).filter(v => v.ebook.status === 'holdable').length;
+  const audioAvail = Object.values(libbyCache).filter(v => v.audio.status === 'available').length;
+  const audioHold = Object.values(libbyCache).filter(v => v.audio.status === 'holdable').length;
+  statusEl.textContent = 'Libby (Berkeley Public Library): Ebooks: ' + ebookAvail + ' available, ' + ebookHold + ' on hold. Audiobooks: ' + audioAvail + ' available, ' + audioHold + ' on hold.';
+  btn.textContent = 'Re-check Libby';
+  btn.disabled = false;
+}
+
+// --- Data loading and ranking ---
+function loadData() {
+  allBooks = RAW_BOOKS.map(row => ({
+    title: row.title || '',
+    author: row.author || '',
+    year_published: parseFloat(row.year_published) || NaN,
+    genre: row.genre || '',
+    plot_driven_score: parseFloat(row.plot_driven_score) || NaN,
+    readability: parseFloat(row.readability) || NaN,
+    age_floor: parseFloat(row.age_floor) || NaN,
+    pages: parseFloat(row.pages) || NaN,
+    series_name: row.series_name || '',
+  })).filter(b => b.title);
+
+  $('bookCount').textContent = allBooks.length + ' books loaded';
+  buildHeader();
+  rank();
+}
+
+function getWeights() {
+  return {
+    readability: +$('w-readability').value,
+    plot:        +$('w-plot').value,
+    targetAge:   +$('w-age').value,
+    recency:     +$('w-recency').value,
+  };
+}
+
+function normalize(values) {
+  const valid = values.filter(v => !isNaN(v));
+  if (valid.length === 0) return values.map(() => NaN);
+  const min = Math.min(...valid);
+  const max = Math.max(...valid);
+  if (max === min) return values.map(v => isNaN(v) ? NaN : 0.5);
+  return values.map(v => isNaN(v) ? NaN : (v - min) / (max - min));
+}
+
+function normalizeYear(values) {
+  const maxDist = 2025 - 1800;
+  const logMax = Math.log(maxDist + 1);
+  return values.map(v => {
+    if (isNaN(v)) return NaN;
+    const clamped = Math.max(1800, Math.min(2025, v));
+    return Math.log(2025 - clamped + 1) / logMax;
+  });
+}
+
+// Age proximity: 0 = exact match, 1 = furthest away. Distance from target age, normalized.
+function normalizeAge(values, targetAge) {
+  const maxDist = 6; // max possible distance: 8 vs 14
+  return values.map(v => {
+    if (isNaN(v)) return NaN;
+    return Math.abs(v - targetAge) / maxDist;
+  });
+}
+
+function normalizePlot(values) {
+  return values.map(v => isNaN(v) ? NaN : (5 - v) / 4);
+}
+
+function rank() {
+  const w = getWeights();
+  const normRead  = normalize(allBooks.map(b => b.readability));
+  const normPlot  = normalizePlot(allBooks.map(b => b.plot_driven_score));
+  const normAge   = normalizeAge(allBooks.map(b => b.age_floor), w.targetAge);
+  const normYear  = normalizeYear(allBooks.map(b => b.year_published));
+  // Age always has weight 50 (it's a selector, not a slider)
+  const ageWeight = 50;
+
+  allBooks.forEach((book, i) => {
+    const totalWeight = w.readability + w.plot + ageWeight + w.recency;
+    if (totalWeight === 0) { book.score = 0.5; return; }
+    let wSum = 0, vSum = 0;
+    const dims = [
+      { norm: normRead[i],  weight: w.readability },
+      { norm: normPlot[i],  weight: w.plot },
+      { norm: normAge[i],   weight: ageWeight },
+      { norm: normYear[i],  weight: w.recency },
+    ];
+    for (const d of dims) {
+      if (!isNaN(d.norm)) { wSum += d.weight; vSum += d.norm * d.weight; }
+    }
+    book.score = wSum > 0 ? vSum / wSum : 0.5;
+  });
+  renderTable();
+}
+
+function buildHeader() {
+  const tr = $('headerRow');
+  tr.innerHTML = '';
+  for (const col of COLUMNS) {
+    const th = document.createElement('th');
+    th.textContent = col.label;
+    if (col.hint) {
+      th.appendChild(document.createElement('br'));
+      const hint = document.createElement('span');
+      hint.className = 'col-hint';
+      hint.textContent = col.hint;
+      th.appendChild(hint);
+    }
+    if (col.numeric) th.className = 'num';
+    if (['genre', 'series_name', 'age_floor'].includes(col.key)) th.classList.add('hide-mobile');
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    th.appendChild(arrow);
+    if (col.filterable) {
+      const filterBtn = document.createElement('span');
+      filterBtn.className = 'filter-btn';
+      filterBtn.textContent = ' \u25be';
+      filterBtn.title = 'Filter';
+      filterBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFilterDropdown(col.key, th); });
+      th.appendChild(filterBtn);
+    }
+    th.addEventListener('click', () => {
+      if (currentSort.col === col.key) currentSort.asc = !currentSort.asc;
+      else { currentSort.col = col.key; currentSort.asc = true; }
+      renderTable();
+    });
+    tr.appendChild(th);
+  }
+}
+
+function makeBadge(info) {
+  const badge = document.createElement('span');
+  badge.className = 'libby-badge';
+  if (!info) { badge.classList.add('unchecked'); badge.textContent = '\u2014'; }
+  else if (info.status === 'available') { badge.classList.add('available'); badge.textContent = 'Yes'; badge.title = info.detail; }
+  else if (info.status === 'holdable') { badge.classList.add('holdable'); badge.textContent = 'Hold'; badge.title = info.detail; }
+  else { badge.classList.add('unavailable'); badge.textContent = 'No'; badge.title = info.detail; }
+  return badge;
+}
+
+function renderTable() {
+  const query = $('search').value.toLowerCase();
+  let filtered = allBooks;
+  if (query) filtered = filtered.filter(b => b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query));
+  for (const [colKey, val] of Object.entries(activeFilters)) {
+    if (val) filtered = filtered.filter(b => filterValue(b, colKey) === val);
+  }
+
+  const af = $('activeFilters');
+  af.innerHTML = '';
+  for (const [colKey, val] of Object.entries(activeFilters)) {
+    const colDef = COLUMNS.find(c => c.key === colKey);
+    const tag = document.createElement('span');
+    tag.className = 'filter-tag';
+    tag.textContent = (colDef ? colDef.label : colKey) + ': ' + val;
+    const rm = document.createElement('span');
+    rm.className = 'remove';
+    rm.textContent = '\u00d7';
+    rm.addEventListener('click', () => { delete activeFilters[colKey]; renderTable(); });
+    tag.appendChild(rm);
+    af.appendChild(tag);
+  }
+
+  const ths2 = $('headerRow').querySelectorAll('th');
+  COLUMNS.forEach((c, i) => {
+    const btn = ths2[i].querySelector('.filter-btn');
+    if (btn) btn.classList.toggle('active', !!activeFilters[c.key]);
+  });
+
+  const col = currentSort.col;
+  const asc = currentSort.asc;
+  const sorted = [...filtered].sort((a, b) => {
+    let va, vb;
+    if (col === 'score' || col === 'rank') { va = a.score; vb = b.score; }
+    else if (col === 'title') { va = a.title.toLowerCase(); vb = b.title.toLowerCase(); }
+    else if (col === 'author') { va = a.author.toLowerCase(); vb = b.author.toLowerCase(); }
+    else if (col === 'genre') { va = a.genre.toLowerCase(); vb = b.genre.toLowerCase(); }
+    else if (col === 'series_name') { va = a.series_name.toLowerCase(); vb = b.series_name.toLowerCase(); }
+    else if (col === 'year_published') { va = a.year_published || -9999; vb = b.year_published || -9999; }
+    else if (col === 'plot_driven_score') { va = a.plot_driven_score || 0; vb = b.plot_driven_score || 0; }
+    else if (col === 'readability') { va = a.readability || 99; vb = b.readability || 99; }
+    else if (col === 'age_floor') { va = a.age_floor || 99; vb = b.age_floor || 99; }
+    else if (col === 'pages') { va = a.pages || 99999; vb = b.pages || 99999; }
+    else if (col === 'libby_ebook' || col === 'libby_audio') {
+      const fmt = col === 'libby_ebook' ? 'ebook' : 'audio';
+      const order = { available: 0, holdable: 1, unavailable: 2 };
+      const ca = libbyCache[a.title.toLowerCase()];
+      const cb = libbyCache[b.title.toLowerCase()];
+      va = ca ? (order[ca[fmt].status] ?? 3) : 3;
+      vb = cb ? (order[cb[fmt].status] ?? 3) : 3;
+    }
+    else { va = 0; vb = 0; }
+    if (va < vb) return asc ? -1 : 1;
+    if (va > vb) return asc ? 1 : -1;
+    return 0;
+  });
+
+  const ths = $('headerRow').querySelectorAll('th');
+  COLUMNS.forEach((c, i) => {
+    const arrow = ths[i].querySelector('.arrow');
+    arrow.textContent = currentSort.col === c.key ? (currentSort.asc ? ' \u25b2' : ' \u25bc') : '';
+  });
+
+  const topVal = $('topN').value;
+  const limit = topVal === 'all' ? sorted.length : parseInt(topVal, 10);
+  const shown = sorted.slice(0, limit);
+  const tbody = $('tbody');
+  tbody.innerHTML = '';
+
+  shown.forEach((book, i) => {
+    const tr = document.createElement('tr');
+    for (const col of COLUMNS) {
+      const td = document.createElement('td');
+      if (col.numeric) td.className = 'num';
+      if (['genre', 'series_name', 'age_floor'].includes(col.key)) td.classList.add('hide-mobile');
+      switch (col.key) {
+        case 'rank': td.textContent = i + 1; break;
+        case 'title': td.textContent = book.title; break;
+        case 'author': td.textContent = book.author; break;
+        case 'year_published': td.textContent = isNaN(book.year_published) ? '\u2014' : book.year_published; break;
+        case 'genre': td.textContent = book.genre; break;
+        case 'plot_driven_score': td.textContent = isNaN(book.plot_driven_score) ? '\u2014' : book.plot_driven_score; break;
+        case 'readability': td.textContent = isNaN(book.readability) ? '\u2014' : book.readability; break;
+        case 'age_floor': td.textContent = isNaN(book.age_floor) ? '\u2014' : book.age_floor + '+'; break;
+        case 'pages': td.textContent = isNaN(book.pages) ? '\u2014' : book.pages.toLocaleString(); break;
+        case 'series_name': td.textContent = book.series_name || '\u2014'; break;
+        case 'libby_ebook': {
+          const info = libbyCache[book.title.toLowerCase()];
+          td.appendChild(makeBadge(info ? info.ebook : null));
+          break;
+        }
+        case 'libby_audio': {
+          const info = libbyCache[book.title.toLowerCase()];
+          td.appendChild(makeBadge(info ? info.audio : null));
+          break;
+        }
+        case 'score': {
+          const pct = Math.round((1 - book.score) * 100);
+          const bar = document.createElement('span');
+          bar.className = 'score-bar';
+          bar.style.width = pct * 0.6 + 'px';
+          td.appendChild(bar);
+          td.appendChild(document.createTextNode(pct));
+          break;
+        }
+      }
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+['readability', 'plot', 'recency', 'age'].forEach(dim => {
+  const slider = $('w-' + dim);
+  const val = $('v-' + dim);
+  slider.addEventListener('input', () => { val.textContent = slider.value; rank(); });
+});
+
+$('topN').addEventListener('change', renderTable);
+$('search').addEventListener('input', renderTable);
+
+loadData();
+</script>
+</body>
+</html>
